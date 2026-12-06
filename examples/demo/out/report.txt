@@ -1,0 +1,83 @@
+hl7-lint 0.1.0 report
+3 files, 5 batches, 198 messages, 1,318 segments
+50 patients, 48 visits, 396 observations
+54 issues (42 error, 12 warning) in 51 messages; 147 messages clean
+ACKs: 159 AA, 34 AE, 5 AR
+message types: (no MSH) 1, ADT 1, ADT^A01 31, ADT^A02 11, ADT^A03 30, ADT^A04 16, ADT^A08 38, ADT^A11 6, ADT^A13 6, ADT^A99 1, ORM^O01 1, ORU^R01 56
+
+rule  sev      count  title
+HL001  error        3  MSH missing or delimiters unusable
+HL002  error        2  Unknown or unsupported message type
+HL003  error        4  Required segment missing
+HL004  error        3  Segment out of order
+HL005  warning      3  Unexpected segment for this message type
+HL006  error        5  Required field empty
+HL007  error        4  Date/time format wrong
+HL008  error        3  Date/time value invalid
+HL009  error        3  Duplicate message control id in the file
+HL010  error        3  Batch or file trailer count does not match
+HL011  error        4  OBX value does not fit its value type
+HL012  error        3  OBX-11 result status not allowed
+HL013  error        3  OBX-8 abnormal flag not allowed
+HL014  warning      3  Unescaped delimiter or broken escape suspected
+HL015  warning      3  A08 update for a patient never admitted in the file
+HL016  warning      3  Field longer than the profile maximum
+HL017  error        2  Segment repeated where the structure allows one
+
+issues
+admissions.hl7:5 ADT000005 HL007 error PID-7 PID-7 '14FEB1980' is not a date/time
+admissions.hl7:6 ADT000006 HL017 error EVN EVN may appear once in ADT^A08
+admissions.hl7:10 - HL006 error MSH-10 MSH-10 is required and empty
+admissions.hl7:24 ADT000024 HL016 warning PID-5 PID-5 is 55 long, maximum 48
+admissions.hl7:34 ADT000034 HL002 error MSH-9 message type 'ADT^A99' is not in the profile
+admissions.hl7:39 ADT000039 HL008 error EVN-2 EVN-2 '20260230120000' is not a real date/time
+admissions.hl7:40 ADT000040 HL006 error PID-3 PID-3 is required and empty
+admissions.hl7:- - HL010 error BTS-1 BTS-1 says 46 messages, the batch holds 45
+admissions.hl7:46 - HL001 error - message does not start with an MSH segment
+admissions.hl7:53 ADT000052 HL007 error EVN-2 EVN-2 '20260204T1200' is not a date/time
+admissions.hl7:58 ADT000057 HL003 error - required segment PV1 is missing
+admissions.hl7:62 ADT000061 HL006 error PV1-2 PV1-2 is required and empty
+admissions.hl7:66 ADT000065 HL017 error PID PID may appear once in ADT^A04
+admissions.hl7:67 ADT000002 HL009 error MSH-10 control id 'ADT000002' was already used in this file
+admissions.hl7:72 ADT000071 HL007 error MSH-7 MSH-7 '2026-01-20' is not a date/time
+admissions.hl7:74 ADT000003 HL009 error MSH-10 control id 'ADT000003' was already used in this file
+admissions.hl7:76 ADT000075 HL016 warning PID-5 PID-5 is 56 long, maximum 48
+admissions.hl7:77 ADT000076 HL004 error EVN EVN comes after a segment that should follow it
+admissions.hl7:88 ADT000087 HL001 error MSH-2 encoding characters must be 4 characters, found 3
+admissions.hl7:90 ADT000089 HL001 error MSH-2 delimiters are not all different
+admissions.hl7:92 ADT000001 HL009 error MSH-10 control id 'ADT000001' was already used in this file
+admissions.hl7:94 ADT000093 HL005 warning ZXT ZXT is not part of ADT^A08
+admissions.hl7:100 ADT000099 HL003 error - required segment PV1 is missing
+admissions.hl7:102 ADT000101 HL008 error PID-7 PID-7 '19801301' is not a real date/time
+admissions.hl7:109 ADT000108 HL016 warning PID-3 PID-3 is 56 long, maximum 30
+admissions.hl7:110 ADT000109 HL005 warning DG1 DG1 is not part of ADT^A02
+admissions.hl7:111 ADT000110 HL003 error - required segment EVN is missing
+admissions.hl7:117 ADT000116 HL004 error EVN EVN comes after a segment that should follow it
+admissions.hl7:128 ADT000127 HL006 error PID-3 PID-3 is required and empty
+admissions.hl7:132 ADT000131 HL015 warning PID-3 no earlier A01 or A04 for this patient
+admissions.hl7:133 ADT000133 HL015 warning PID-3 no earlier A01 or A04 for this patient
+admissions.hl7:134 ADT000135 HL015 warning PID-3 no earlier A01 or A04 for this patient
+admissions.hl7:- - HL010 error BTS-1 BTS-1 says 42 messages, the batch holds 43
+admissions.hl7:- - HL010 error FTS-1 FTS-1 says 4 batches, the file holds 3
+results.hl7:6 ORU000006 HL013 error OBX-8 abnormal flag 'X' is not allowed
+results.hl7:11 ORU000011 HL002 error MSH-9 message type 'ORM^O01' is not in the profile
+results.hl7:12 ORU000012 HL012 error OBX-11 result status 'Z' is not allowed
+results.hl7:13 ORU000013 HL005 warning IN1 IN1 is not part of ORU^R01
+results.hl7:14 ORU000014 HL008 error OBR-7 OBR-7 '202602062561' is not a real date/time
+results.hl7:16 ORU000016 HL011 error OBX-5 'HIGH' is not a valid NM
+results.hl7:27 ORU000027 HL014 warning NTE-3 NTE-3 has a broken escape '\\Q pending'
+results.hl7:28 ORU000028 HL012 error OBX-11 result status 'FINAL' is not allowed
+results.hl7:30 ORU000030 HL006 error OBR-4 OBR-4 is required and empty
+results.hl7:32 ORU000032 HL004 error PV1 PV1 comes after a segment that should follow it
+results.hl7:34 ORU000034 HL014 warning OBX-5 ST value contains an unescaped delimiter
+results.hl7:35 ORU000035 HL014 warning OBX-5 ST value contains an unescaped delimiter
+results.hl7:38 ORU000038 HL003 error - required segment OBR is missing
+results.hl7:40 ORU000040 HL013 error OBX-8 abnormal flag 'HIGH' is not allowed
+results.hl7:45 ORU000045 HL007 error OBR-7 OBR-7 '20260206 0930' is not a date/time
+results.hl7:46 ORU000046 HL012 error OBX-11 result status 'K' is not allowed
+results.hl7:48 ORU000048 HL013 error OBX-8 abnormal flag 'Q' is not allowed
+results.hl7:50 ORU000050 HL011 error OBX-5 '12..5' is not a valid NM
+results.hl7:52 ORU000052 HL011 error OBX-5 '2026-01-01' is not a valid DT
+results.hl7:53 ORU000053 HL011 error OBX-5 '99' is not a valid TM
+
+Synthetic HL7 v2-style messages. Built from general knowledge of the v2 structure; not a certified or conformance-tested implementation.
