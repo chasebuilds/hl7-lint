@@ -107,5 +107,37 @@ def test_report_is_deterministic(demo_an):
     assert to_html(demo_an) == to_html(demo_an)
 
 
+def test_every_header_cell_has_col_scope(page):
+    cells = page.count("<th ") + page.count("<th>")
+    assert cells and cells == page.count('<th scope="col"')
+
+
+def test_every_chart_sits_in_its_own_horizontal_scroller(page):
+    assert page.count("<svg") == page.count('<div class="chart"><svg')
+    assert ".chart{overflow-x:auto}.chart svg{min-width:640px" in page
+
+
+def test_viewer_severity_is_not_colour_only(page):
+    section = page.split('<section id="viewer"')[1].split("</section>")[0]
+    assert ', error">' in section and "solid outline for an error, dashed for a warning" in section
+
+
+def test_numeric_result_chart_has_a_text_table(page):
+    section = page.split('<section id="observations"')[1].split("</section>")[0]
+    assert '<th scope="col" class="">Test</th>' in section and ">Creatinine</td>" in section
+
+
+def test_envelope_findings_have_their_own_tile(page, demo_an):
+    t = demo_an.totals
+    assert t["in_messages"] + t["envelope"] == t["issues"]
+    assert f'Envelope findings</div><div class="v">{t["envelope"]}<' in page
+
+
 def test_observation_tab_counts(page, demo_an):
     assert "numeric results" in page and "flagged low or high" in page
+
+
+def test_long_bar_labels_get_room():
+    svg = hbar([("(unusable delimiters)", 2, 1), ("ADT^A01", 5, 1)], "t")
+    x = float(re.search(r'<rect class="bar b1" x="([\d.]+)"', svg).group(1))
+    assert x >= 6 * len("(unusable delimiters)")

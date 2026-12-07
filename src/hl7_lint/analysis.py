@@ -79,6 +79,8 @@ class Analysis:
             "observations": len(self.tables["observations"][1]),
             "issues": len(self.issues), "errors": errors,
             "warnings": len(self.issues) - errors,
+            "in_messages": sum(1 for i in self.issues if i.message),
+            "envelope": sum(1 for i in self.issues if not i.message),
             "flagged": len(self.by_message), "clean": len(msgs) - len(self.by_message),
             "AA": codes["AA"], "AE": codes["AE"], "AR": codes["AR"],
             "framed_files": sum(1 for _, f in self.files if f.framed),
@@ -86,7 +88,7 @@ class Analysis:
 
     @cached_property
     def type_counts(self) -> Counter[str]:
-        return Counter(m.type_key or "(no MSH)" for _, m in self.messages)
+        return Counter(m.type_label for _, m in self.messages)
 
     def known_rules(self) -> list[str]:
         return list(RULES)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from html import escape
 
 from hl7_lint import __version__
@@ -63,6 +64,7 @@ margin-bottom:18px;backdrop-filter:blur(18px) saturate(140%);
 .tile .v{font-size:22px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
 .tile.hi .v{color:var(--accent)}
 .scroll{overflow-x:auto}
+.chart{overflow-x:auto}.chart svg{min-width:640px;display:block}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--track);vertical-align:top}
 th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -102,7 +104,9 @@ border-radius:8px;word-break:break-all}
 .seg .sn{font-weight:700;color:var(--accent)}
 .seg .sep{color:var(--muted)}
 .seg .fld.bad{background:var(--bad);color:#fff;border-radius:5px;padding:0 3px;font-weight:600}
-.seg .fld.warn{background:var(--warn);color:#2b1d16;border-radius:5px;padding:0 3px;font-weight:600}
+.seg .fld.warn{background:var(--warn);color:#2b1d16;border-radius:5px;padding:0 3px;font-weight:600;
+outline:2px dashed var(--ink);outline-offset:1px}
+.seg .fld.bad{outline:2px solid var(--ink);outline-offset:1px}
 .split{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
 @media (max-width:860px){.split{grid-template-columns:1fr}}
 .bar{fill:var(--accent)}.bar.b1{fill:var(--blue)}.bar.b2{fill:var(--ok)}.bar.b3{fill:var(--warn)}
@@ -149,7 +153,7 @@ def _tile(k: str, v: str, hi: bool = False) -> str:
 
 def _table(headers: list[str], rows: list[list[str]], left: int = 1, ids: list[str] | None = None,
            table_id: str = "") -> str:
-    head = "".join(f'<th class="{"" if i < left else "n"}">{_e(h)}</th>'
+    head = "".join(f'<th scope="col" class="{"" if i < left else "n"}">{_e(h)}</th>'
                    for i, h in enumerate(headers))
     body = []
     for k, r in enumerate(rows):
@@ -167,11 +171,16 @@ def legend(items: list[tuple[str, int]]) -> str:
         f'<span><span class="sw b{c}"></span>{_e(n)}</span>' for n, c in items) + "</div>"
 
 
+def _left(labels: Iterable[str]) -> int:
+    """Room for the longest bar label, so labels such as '(unusable delimiters)' are not cut."""
+    return max(92, 16 + round(6.6 * max((len(x) for x in labels), default=0)))
+
+
 def hbar(items: list[tuple[str, int, int]], aria: str) -> str:
     """Horizontal bars from zero. Each item is (label, value, color index)."""
     if not items or max(v for _, v, _ in items) == 0:
         return '<p class="note">Nothing to show.</p>'
-    w, left, right, row = 560, 92, 44, 24
+    w, left, right, row = 560, _left(label for label, _, _ in items), 44, 24
     h = 8 + row * len(items)
     top = max(v for _, v, _ in items)
     p = [f'<svg viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="{_e(aria)}" '
@@ -183,7 +192,7 @@ def hbar(items: list[tuple[str, int, int]], aria: str) -> str:
                  f"{_e(label)}</text><rect class=\"bar b{c}\" x=\"{left}\" y=\"{y + 3}\" "
                  f'width="{max(bw, 1.5):.1f}" height="{row - 8}" rx="4"><title>{_e(label)}: {v}'
                  f'</title></rect><text x="{left + bw + 6:.1f}" y="{y + 15}">{v}</text>')
-    return "".join(p) + "</svg>"
+    return '<div class="chart">' + "".join(p) + "</svg></div>"
 
 
 def stacked(rows: list[tuple[str, list[int]]], aria: str) -> str:
@@ -191,7 +200,7 @@ def stacked(rows: list[tuple[str, list[int]]], aria: str) -> str:
     tot = max((sum(v) for _, v in rows), default=0)
     if not tot:
         return '<p class="note">Nothing to show.</p>'
-    w, left, right, row = 560, 92, 40, 24
+    w, left, right, row = 560, _left(label for label, _ in rows), 40, 24
     h = 8 + row * len(rows)
     p = [f'<svg viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="{_e(aria)}" '
          'xmlns="http://www.w3.org/2000/svg">']
@@ -207,7 +216,7 @@ def stacked(rows: list[tuple[str, list[int]]], aria: str) -> str:
                          f'height="{row - 8}"><title>{_e(label)}: {v}</title></rect>')
             x += bw
         p.append(f'<text x="{x + 6:.1f}" y="{y + 15}">{sum(vals)}</text>')
-    return "".join(p) + "</svg>"
+    return '<div class="chart">' + "".join(p) + "</svg></div>"
 
 
 def viewer_key(an: Analysis, rule: str = VIEWER_RULE) -> tuple[str, int] | None:
@@ -223,7 +232,9 @@ def _segment_html(seg: Segment, marks: dict[int, str]) -> str:
     for n in range(start, len(seg.fields) + 1):
         cls = marks.get(n, "")
         raw = _e(seg.raw(n))
-        txt = f'<span class="fld {cls}" title="{_e(seg.name)}-{n}">{raw}</span>' if cls else raw
+        sev = "error" if cls == "bad" else "warning"
+        txt = (f'<span class="fld {cls}" title="{_e(seg.name)}-{n}, {sev}">{raw}</span>'
+               if cls else raw)
         parts.append(f'<span class="sep">{_e(seg.delims.field)}</span>{txt}')
     return f'<div class="seg">{"".join(parts)}</div>'
 
@@ -242,8 +253,8 @@ def viewer_html(an: Analysis) -> str:
     lines = "".join(_segment_html(s, marks.get(s.index, {})) for s in msg.segments)
     rows = [[i.rule, i.severity, i.where or "-", i.text] for i in issues]
     return (f'<p class="note">{_e(name)}, message {no}, control id {_e(msg.control_id or "-")}, '
-            f"type {_e(msg.type_key or '(no MSH)')}. Highlighted fields are the ones a rule "
-            "flagged."
+            f"type {_e(msg.type_label)}. Highlighted fields are the ones a rule "
+            "flagged: solid outline for an error, dashed for a warning."
             f'</p><div class="split"><div class="panel" style="margin:0">{lines}</div>'
             f'<div class="panel" style="margin:0"><h2>Findings</h2>'
             f'{_table(["Rule", "Severity", "Where", "Text"], rows, 4)}</div></div>')
@@ -255,7 +266,8 @@ def to_html(an: Analysis) -> str:
         _tile("Files", str(t["files"])), _tile("Messages", num(t["messages"])),
         _tile("Segments", num(t["segments"])), _tile("Patients", str(t["patients"])),
         _tile("Visits", str(t["visits"])), _tile("Observations", num(t["observations"])),
-        _tile("Issues", str(t["issues"]), True),
+        _tile("Findings, all", str(t["issues"]), True),
+        _tile("Envelope findings", str(t["envelope"])),
         _tile("Flagged messages", str(t["flagged"]), True),
         _tile("Clean messages", str(t["clean"])),
     ])
@@ -266,7 +278,7 @@ def to_html(an: Analysis) -> str:
     flagged_by_type: Counter[str] = Counter()
     for (fname, no), _ in an.by_message.items():
         m = next(mm for n, mm in an.messages if n == fname and mm.number == no)
-        flagged_by_type[m.type_key or "(no MSH)"] += 1
+        flagged_by_type[m.type_label] += 1
     type_rows = [[k, str(v), str(flagged_by_type[k]), str(v - flagged_by_type[k])]
                  for k, v in types]
     rule_chart = hbar([(r, an.rule_counts[r], 4 if RULES[r].severity == "error" else 3)
@@ -285,6 +297,7 @@ def to_html(an: Analysis) -> str:
         v[0 if r[13] in LOW else 2 if r[13] in HIGH else 1] += 1
     obs_chart = stacked([(k, [v[0], v[1], v[2]]) for k, v in sorted(per_test.items())],
                         "Numeric results by test, low, normal and high")
+    test_rows = [[k, str(v[0]), str(v[1]), str(v[2])] for k, v in sorted(per_test.items())]
     abn = sum(v[0] + v[2] for v in per_test.values())
     num_n = sum(sum(v) for v in per_test.values())
     obs_rows = [[r[0], r[1], r[3], r[7], r[9], r[11], r[12], r[13], r[14]] for r in obs[:30]]
@@ -302,6 +315,7 @@ def to_html(an: Analysis) -> str:
 <section id="types" hidden><div class="panel"><h2>Message types</h2>{type_chart}
 {_table(["Type", "Messages", "Flagged", "Clean"], type_rows)}</div></section>
 <section id="rules" hidden><div class="panel"><h2>Findings by rule</h2>{rule_chart}
+{legend([("Error", 4), ("Warning", 3)])}
 {_table(["Rule", "Severity", "Title", "Count"], rule_rows, 3)}</div>
 <div class="panel"><h2>Every finding</h2><div class="filters" id="rfilter">{filt}</div>
 {_table(["File", "Msg", "Control id", "Rule", "Where", "Text"], issue_rows, 6,
@@ -311,6 +325,7 @@ def to_html(an: Analysis) -> str:
 <section id="observations" hidden><div class="panel"><h2>Observations</h2>
 <p class="note">{num(num_n)} numeric results, {abn} flagged low or high by the sender.</p>
 {obs_chart}{legend([("Low", 1), ("Normal", 2), ("High", 3)])}
+{_table(["Test", "Low", "Normal", "High"], test_rows)}
 {_table(["File", "Msg", "MRN", "Test", "Value", "Units", "Ref range", "Flag", "Status"],
         obs_rows, 4)}</div></section>"""
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'

@@ -38,7 +38,7 @@ meant to be edited for your own feed.
 
 Numbers below are from the committed synthetic demo (3 files, 5 batches, 198 messages).
 
-- How clean is a feed? 198 messages in 3 files (one of them MLLP-framed) hold 1,318 segments; 147 messages are clean and 51 carry at least one finding. There are 54 findings (42 error, 12 warning), and every rule fires exactly the number of times the generator planted it.
+- How clean is a feed? 198 messages in 3 files (one of them MLLP-framed) hold 1,318 segments; 147 messages are clean and 51 carry at least one finding. There are 54 findings (42 error, 12 warning): 51 sit inside messages and 3 on batch or file trailers, which belong to no message. Every rule fires exactly the number of times the generator planted it.
 - Which messages would a receiver reject? The ACKs say 159 accept (AA), 34 application error (AE) and 5 reject (AR). The 5 rejects are the 3 with unusable MSH or delimiters and the 2 with a message type outside the profile.
 - Do the batch envelopes add up? Not in the demo's admissions file: two batches say 46 and 42 messages but hold 45 and 43, and the file trailer says 4 batches for 3.
 - Who is in the data, and what happened to them? The messages flatten to 50 patients and 48 visits across 195 events (31 A01, 16 A04 and 30 A03 among them); 3 A08 updates arrive for patients who were never admitted in the file.
@@ -78,7 +78,8 @@ A path to one `.hl7` or `.mllp` file, or a folder (every `.hl7` and `.mllp` in i
 
 - Segment terminators may be CR, LF or CRLF, mixed in one file; blank lines are ignored.
 - MLLP framing (0x0B, the message, 0x1C, 0x0D) is stripped; several frames in one capture are read as several messages. Bytes between frames are ignored.
-- The five delimiters (field, component, repetition, escape, subcomponent) are read from each MSH, so each message may use its own. FHS and BHS carry their own.
+- The five delimiters (field, component, repetition, escape, subcomponent) are read from each MSH, so each message may use its own. FHS and BHS carry their own. A fifth encoding character (the v2.7 truncation character) is accepted, and `\P\` resolves to it.
+- `""` is the explicit null. It is not a format error in a date/time field, an OBX value, status or flag; it does count as present for a required field. A field that holds only delimiters (`^^`) counts as empty.
 - A file may be bare messages, or FHS / BHS / BTS / FTS batches, or both.
 - Segments that appear before any MSH form a message without an MSH, which is reported as `HL001`.
 - Bytes are read as UTF-8 (a BOM is accepted), falling back to Latin-1.
@@ -193,7 +194,8 @@ segment and field, so the viewer can highlight it.
   date/time), `20260230` is `HL008` (February 2026 has 28 days).
 - Order: a message with PID before EVN is one `HL004` finding on EVN, not a missing segment.
 - A batch trailer `BTS|3` over a batch of 2 messages is `HL010`; the ACK for the messages stays AA
-  because the problem is in the envelope.
+  because the problem is in the envelope. A `BTS` with no `BHS` before it is also `HL010`, and it
+  still counts as a segment.
 - A numeric result `OBX|1|NM|NA^Sodium^TESTLAB||HIGH|...` is `HL011`, because `HIGH` is not a
   number; as an `ST` it would pass.
 
@@ -204,9 +206,9 @@ segment and field, so the viewer can highlight it.
 hl7-lint 0.1.0 report
 3 files, 5 batches, 198 messages, 1,318 segments
 50 patients, 48 visits, 396 observations
-54 issues (42 error, 12 warning) in 51 messages; 147 messages clean
+54 issues (42 error, 12 warning): 51 in 51 messages, 3 on batch or file envelopes; 147 messages clean
 ACKs: 159 AA, 34 AE, 5 AR
-message types: (no MSH) 1, ADT 1, ADT^A01 31, ADT^A02 11, ADT^A03 30, ADT^A04 16, ADT^A08 38, ADT^A11 6, ADT^A13 6, ADT^A99 1, ORM^O01 1, ORU^R01 56
+message types: (no MSH) 1, (unusable delimiters) 2, ADT^A01 31, ADT^A02 11, ADT^A03 30, ADT^A04 16, ADT^A08 37, ADT^A11 6, ADT^A13 6, ADT^A99 1, ORM^O01 1, ORU^R01 56
 
 rule  sev      count  title
 HL001  error        3  MSH missing or delimiters unusable
@@ -238,6 +240,7 @@ regenerates the examples; a test fails if they drift.
 - A message whose delimiters are unusable is reported as `HL001` and not read further, so it is left out of the tables.
 - `HL015` only looks inside one file. An A08 for a patient admitted in an earlier file is flagged.
 - Version-specific details (v2.3 against v2.8) are not modelled; MSH-12 is only required to be present.
+- The demo is cleaner than a real feed: the generator plants one defect per flagged message, so the 51 flagged messages carry exactly 51 in-message findings. Real files usually stack several findings on one bad message.
 
 ## License
 

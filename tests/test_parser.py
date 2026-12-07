@@ -39,7 +39,8 @@ def test_detect_custom_delimiters(line, expected):
 
 @pytest.mark.parametrize("line,fragment", [
     ("MSH|^~\\|A", "found 3"), ("MSH|^~|A", "found 2"), ("MSH||A", "found 0"),
-    ("MSH|^~\\&&|A", "found 5"), ("MSH", "no field separator"),
+    ("MSH|^~\\&&|A", "not all different"), ("MSH|^~\\&#!|A", "found 6"),
+    ("MSH", "no field separator"),
     ("MSH|^^\\&|A", "not all different"), ("MSH|a~\\&|A", "letter, digit or space"),
     ("MSH|^ \\&|A", "letter, digit or space"), ("MSH|1~\\&|A", "letter, digit or space"),
     ("MSH||^\\&|A", "found 0")])
@@ -49,6 +50,25 @@ def test_detect_delimiter_problems(line, fragment):
 
 def test_encoding_property():
     assert D.encoding == "^~\\&"
+
+
+def test_v27_truncation_character_is_accepted():
+    d, problems = detect_delimiters("MSH|^~\\&#|A")
+    assert not problems and d.truncation == "#" and d.encoding == "^~\\&#"
+    m = parse_message("MSH|^~\\&#|A|B|C|D|20260105||ADT^A01|C1|P|2.7\rPID|1||M1||ONE\\P\\TWO\r")
+    assert m.usable and m.type_key == "ADT^A01" and m.first("PID").get(5) == "ONE#TWO"
+
+
+def test_truncation_escape_without_truncation_char_stays_broken():
+    assert unescape("A\\P\\B", D) == "A\\P\\B" and bad_escapes("A\\P\\B", D)
+
+
+def test_type_label_for_unreadable_msh():
+    bad = parse_message("MSH|^^\\&|A|B|C|D|20260105||ADT^A08|C1|P|2.5\r")
+    assert bad.type_label == "(unusable delimiters)"
+    assert parse_message("PID|1\r").type_label == "(no MSH)"
+    good = parse_message("MSH|^~\\&|A|B|C|D|20260105||ADT^A08|C1|P|2.5\r")
+    assert good.type_label == "ADT^A08"
 
 
 def test_custom_delimiter_message_fields():
@@ -293,6 +313,16 @@ def test_batch_without_trailer_ends_at_next_header():
     lines = ["BHS|^~\\&"] + clean(cid="A") + ["BHS|^~\\&"] + clean(cid="B") + ["BTS|1"]
     f = parse_file(text(lines))
     assert f.batches[0].trailer is None and f.batches[1].trailer is not None
+
+
+def test_bts_without_bhs_is_kept_and_counted():
+    alone = parse_file(text(["BTS|0"] + clean()))
+    assert alone.batches[0].header is None and alone.batches[0].trailer.get(1) == "0"
+    assert alone.segment_count == 1 + 4
+    closing = parse_file(text(clean() + ["BTS|1"]))
+    assert len(closing.batches) == 1 and closing.batches[0].trailer.get(1) == "1"
+    assert closing.segment_count == 4 + 1
+    assert closing.encode().split("\r")[-2] == "BTS|1"
 
 
 def test_segment_count_includes_envelope():

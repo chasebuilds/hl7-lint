@@ -167,9 +167,14 @@ def test_output_files_use_lf_for_text_and_cr_for_acks(demo_dir):
 
 
 def test_python_dash_m_entry_point(demo_dir):
+    import os
     import subprocess
     import sys
+    from pathlib import Path
 
+    src = str(Path(__file__).resolve().parents[1] / "src")
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(
+        p for p in (src, os.environ.get("PYTHONPATH", "")) if p)}
     r = subprocess.run([sys.executable, "-m", "hl7_lint", "rules"], capture_output=True, text=True,
-                       check=False)
+                       check=False, env=env)
     assert r.returncode == 0 and r.stdout.startswith("HL001")

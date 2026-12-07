@@ -10,6 +10,7 @@ from hl7_lint.profile import Profile, Structure
 from hl7_lint.rules import RULES
 
 TEXT_TYPES = ("ST", "TX", "FT")
+NULL = '""'  # HL7 explicit null: the value is present and deliberately empty.
 ADMIT_EVENTS = ("ADT^A01", "ADT^A04")
 
 
@@ -87,12 +88,12 @@ def _check_fields(run: _Run, msg: Message) -> None:
     for seg in msg.segments:
         flagged: set[int] = set()
         for n in req.get(seg.name, []):
-            if not seg.raw(n).strip():
+            if not _has_data(seg, n):
                 run.add("HL006", seg, n, f"{seg.name}-{n} is required and empty")
         for n in dts.get(seg.name, []):
             for rep in seg.reps(n):
                 v = rep.split(seg.delims.component)[0]
-                bad = check_datetime(v) if v else None
+                bad = check_datetime(v) if v and v != NULL else None
                 if bad:
                     rule = "HL007" if bad == "format" else "HL008"
                     what = "is not a date/time" if bad == "format" else "is not a real date/time"
@@ -111,6 +112,15 @@ def _check_fields(run: _Run, msg: Message) -> None:
                 run.add("HL014", seg, n, f"{seg.name}-{n} has a broken escape {bad_seq[0]!r}")
 
 
+def _has_data(seg: Segment, n: int) -> bool:
+    """True when field n holds something other than delimiters and spaces."""
+    d = seg.delims
+    raw = seg.raw(n)
+    for c in (d.component, d.repetition, d.subcomponent):
+        raw = raw.replace(c, "")
+    return bool(raw.strip())
+
+
 def _check_obx(run: _Run, seg: Segment, flagged: set[int]) -> None:
     p, d = run.profile, seg.delims
     vtype = seg.raw(2).strip()
@@ -119,7 +129,7 @@ def _check_obx(run: _Run, seg: Segment, flagged: set[int]) -> None:
             run.add("HL011", seg, 2, f"value type {vtype!r} is not in the profile")
         else:
             for rep in seg.reps(5):
-                if rep and not check_value(vtype, rep, d.component):
+                if rep and rep != NULL and not check_value(vtype, rep, d.component):
                     run.add("HL011", seg, 5, f"{rep!r} is not a valid {vtype}")
                     break
         raw = seg.raw(5)
@@ -128,10 +138,10 @@ def _check_obx(run: _Run, seg: Segment, flagged: set[int]) -> None:
             flagged.add(5)
             run.add("HL014", seg, 5, f"{vtype} value contains an unescaped delimiter")
     status = seg.raw(11).strip()
-    if status and status not in p.result_status:
+    if status and status != NULL and status not in p.result_status:
         run.add("HL012", seg, 11, f"result status {status!r} is not allowed")
     for rep in seg.reps(8):
-        if rep and rep not in p.abnormal_flags:
+        if rep and rep != NULL and rep not in p.abnormal_flags:
             run.add("HL013", seg, 8, f"abnormal flag {rep!r} is not allowed")
             break
 
@@ -196,6 +206,10 @@ def validate_file(name: str, f: HL7File, profile: Profile) -> list[Issue]:
             elif want != len(b.messages):
                 run.add("HL010", b.trailer, 1,
                         f"BTS-1 says {want} messages, the batch holds {len(b.messages)}")
+            out += run.issues
+        elif b.trailer:
+            run = _Run(profile, name, None)
+            run.add("HL010", b.trailer, 0, "batch has a BTS but no BHS")
             out += run.issues
     run = _Run(profile, name, None)
     if f.header or f.trailer:

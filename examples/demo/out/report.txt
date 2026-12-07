@@ -1,9 +1,9 @@
 hl7-lint 0.1.0 report
 3 files, 5 batches, 198 messages, 1,318 segments
 50 patients, 48 visits, 396 observations
-54 issues (42 error, 12 warning) in 51 messages; 147 messages clean
+54 issues (42 error, 12 warning): 51 in 51 messages, 3 on batch or file envelopes; 147 messages clean
 ACKs: 159 AA, 34 AE, 5 AR
-message types: (no MSH) 1, ADT 1, ADT^A01 31, ADT^A02 11, ADT^A03 30, ADT^A04 16, ADT^A08 38, ADT^A11 6, ADT^A13 6, ADT^A99 1, ORM^O01 1, ORU^R01 56
+message types: (no MSH) 1, (unusable delimiters) 2, ADT^A01 31, ADT^A02 11, ADT^A03 30, ADT^A04 16, ADT^A08 37, ADT^A11 6, ADT^A13 6, ADT^A99 1, ORM^O01 1, ORU^R01 56
 
 rule  sev      count  title
 HL001  error        3  MSH missing or delimiters unusable
@@ -43,7 +43,7 @@ admissions.hl7:72 ADT000071 HL007 error MSH-7 MSH-7 '2026-01-20' is not a date/t
 admissions.hl7:74 ADT000003 HL009 error MSH-10 control id 'ADT000003' was already used in this file
 admissions.hl7:76 ADT000075 HL016 warning PID-5 PID-5 is 56 long, maximum 48
 admissions.hl7:77 ADT000076 HL004 error EVN EVN comes after a segment that should follow it
-admissions.hl7:88 ADT000087 HL001 error MSH-2 encoding characters must be 4 characters, found 3
+admissions.hl7:88 ADT000087 HL001 error MSH-2 encoding characters must be 4 (or 5 with truncation), found 3
 admissions.hl7:90 ADT000089 HL001 error MSH-2 delimiters are not all different
 admissions.hl7:92 ADT000001 HL009 error MSH-10 control id 'ADT000001' was already used in this file
 admissions.hl7:94 ADT000093 HL005 warning ZXT ZXT is not part of ADT^A08

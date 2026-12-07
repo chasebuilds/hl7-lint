@@ -271,6 +271,15 @@ def test_hl010_batch_without_envelope_is_not_checked():
     assert rules(clean() + clean(cid="C2")) == []
 
 
+@pytest.mark.parametrize("lines", [
+    ["BTS|1"] + clean(),
+    clean() + ["BTS|1"],
+    ["BHS|^~\\&"] + clean() + ["BTS|1", "BTS|1"],
+])
+def test_hl010_bts_without_bhs(lines):
+    assert rules(lines) == ["HL010"]
+
+
 def test_hl010_counts_orphan_messages():
     lines = ["BHS|^~\\&", PID, PV1] + clean(cid="X") + ["BTS|2"]
     assert rules(lines) == ["HL001"]
@@ -483,3 +492,31 @@ def test_issues_are_sorted_by_position_within_a_message():
     lines[2] = PID.replace("TM000001^^^TESTHOSP^MR", "").replace("19800214", "bad")
     an = run(lines)
     assert [(i.field, i.rule) for i in an.issues] == [(3, "HL006"), (7, "HL007")]
+
+
+# HL7 explicit null ("") is a value, not a malformed one.
+@pytest.mark.parametrize("obx", [
+    'OBX|1|NM|NA^Sodium^TESTLAB||""|mmol/L|135-145|N|||F',
+    'OBX|1|NM|NA^Sodium^TESTLAB||140|mmol/L|135-145|""|||F',
+    'OBX|1|NM|NA^Sodium^TESTLAB||140|mmol/L|135-145|N|||F|||""'])
+def test_explicit_null_is_not_a_format_error(obx):
+    assert rules(clean("ORU^R01")[:4] + [obx]) == []
+
+
+def test_explicit_null_datetime_is_accepted():
+    lines = clean()
+    lines[2] = lines[2].replace("19800214", '""')
+    assert rules(lines) == []
+
+
+@pytest.mark.parametrize("pid5", ["^^", "^~^", " ^ "])
+def test_delimiter_only_required_field_is_empty(pid5):
+    lines = clean()
+    lines[2] = lines[2].replace("TESTPATIENT^ALPHA", pid5)
+    assert rules(lines) == ["HL006"]
+
+
+def test_required_field_with_some_data_is_present():
+    lines = clean()
+    lines[2] = lines[2].replace("TESTPATIENT^ALPHA", "^ALPHA")
+    assert rules(lines) == []

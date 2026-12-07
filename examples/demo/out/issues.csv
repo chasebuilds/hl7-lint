@@ -17,7 +17,7 @@ admissions.hl7,72,ADT000071,HL007,error,MSH-7,MSH-7 '2026-01-20' is not a date/t
 admissions.hl7,74,ADT000003,HL009,error,MSH-10,control id 'ADT000003' was already used in this file
 admissions.hl7,76,ADT000075,HL016,warning,PID-5,"PID-5 is 56 long, maximum 48"
 admissions.hl7,77,ADT000076,HL004,error,EVN,EVN comes after a segment that should follow it
-admissions.hl7,88,ADT000087,HL001,error,MSH-2,"encoding characters must be 4 characters, found 3"
+admissions.hl7,88,ADT000087,HL001,error,MSH-2,"encoding characters must be 4 (or 5 with truncation), found 3"
 admissions.hl7,90,ADT000089,HL001,error,MSH-2,delimiters are not all different
 admissions.hl7,92,ADT000001,HL009,error,MSH-10,control id 'ADT000001' was already used in this file
 admissions.hl7,94,ADT000093,HL005,warning,ZXT,ZXT is not part of ADT^A08

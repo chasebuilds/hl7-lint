@@ -13,6 +13,8 @@
     "issues": 54,
     "errors": 42,
     "warnings": 12,
+    "in_messages": 51,
+    "envelope": 3,
     "flagged": 51,
     "clean": 147,
     "AA": 159,
@@ -22,12 +24,12 @@
   },
   "message_types": {
     "(no MSH)": 1,
-    "ADT": 1,
+    "(unusable delimiters)": 2,
     "ADT^A01": 31,
     "ADT^A02": 11,
     "ADT^A03": 30,
     "ADT^A04": 16,
-    "ADT^A08": 38,
+    "ADT^A08": 37,
     "ADT^A11": 6,
     "ADT^A13": 6,
     "ADT^A99": 1,
@@ -308,7 +310,7 @@
       "rule": "HL001",
       "severity": "error",
       "where": "MSH-2",
-      "text": "encoding characters must be 4 characters, found 3"
+      "text": "encoding characters must be 4 (or 5 with truncation), found 3"
     },
     {
       "file": "admissions.hl7",

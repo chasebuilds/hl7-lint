@@ -17,13 +17,16 @@ class Delimiters:
     repetition: str = "~"
     escape: str = "\\"
     subcomponent: str = "&"
+    truncation: str = ""
 
     @property
     def encoding(self) -> str:
-        return self.component + self.repetition + self.escape + self.subcomponent
+        return (self.component + self.repetition + self.escape + self.subcomponent
+                + self.truncation)
 
     def problems(self) -> list[str]:
         chars = [self.field, self.component, self.repetition, self.escape, self.subcomponent]
+        chars += [self.truncation] if self.truncation else []
         out = []
         if len(set(chars)) != len(chars):
             out.append("delimiters are not all different")
@@ -39,11 +42,12 @@ def detect_delimiters(line: str) -> tuple[Delimiters, list[str]]:
     fs = line[3]
     enc = line[4:].split(fs, 1)[0]
     problems = []
-    if len(enc) != 4:
-        problems.append(f"encoding characters must be 4 characters, found {len(enc)}")
+    # v2.7 and later may add a fifth encoding character, the truncation character.
+    if len(enc) not in (4, 5):
+        problems.append(f"encoding characters must be 4 (or 5 with truncation), found {len(enc)}")
     base = Delimiters()
     pad = (enc + base.encoding[len(enc):])[:4]
-    d = Delimiters(fs, pad[0], pad[1], pad[2], pad[3])
+    d = Delimiters(fs, pad[0], pad[1], pad[2], pad[3], enc[4] if len(enc) == 5 else "")
     return d, problems + d.problems()
 
 
@@ -74,6 +78,8 @@ def _sequence(seq: str, d: Delimiters) -> str | None:
              "E": d.escape}
     if seq in table:
         return table[seq]
+    if seq == "P" and d.truncation:
+        return d.truncation
     if seq[:1] == "X" and len(seq) > 1 and len(seq) % 2 == 1:
         try:
             raw = bytes.fromhex(seq[1:])
@@ -206,6 +212,15 @@ class Message:
         a, b = self.msh.get(9, 1), self.msh.get(9, 2)
         return f"{a}^{b}" if b else a
 
+    @property
+    def type_label(self) -> str:
+        """Type for counting and display. MSH-9 cannot be read when the delimiters are unusable."""
+        if not self.msh:
+            return "(no MSH)"
+        if self.problems:
+            return "(unusable delimiters)"
+        return self.type_key or "(empty)"
+
     def find(self, name: str) -> list[Segment]:
         return [s for s in self.segments if s.name == name]
 
@@ -326,6 +341,13 @@ def parse_file(data: bytes | str) -> HL7File:
             if batch is not None:
                 batch.trailer = parse_segment(
                     line, batch.header.delims if batch.header else ctx, 1)
+            else:
+                # No BHS opened this batch: keep the BTS (it closes the bare messages before it,
+                # or stands alone) so validation can report it and the segment count includes it.
+                stray = implicit if implicit is not None else Batch()
+                if implicit is None:
+                    out.batches.append(stray)
+                stray.trailer = parse_segment(line, ctx, 1)
             batch, implicit, msg = None, None, None
         elif tag == "FTS":
             out.trailer = parse_segment(line, ctx, 1)

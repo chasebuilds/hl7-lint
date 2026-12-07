@@ -19,8 +19,9 @@ def to_text(an: Analysis) -> str:
         f"{t['files']} files, {t['batches']} batches, {num(t['messages'])} messages, "
         f"{num(t['segments'])} segments",
         f"{t['patients']} patients, {t['visits']} visits, {num(t['observations'])} observations",
-        f"{t['issues']} issues ({t['errors']} error, {t['warnings']} warning) in "
-        f"{t['flagged']} messages; {t['clean']} messages clean",
+        f"{t['issues']} issues ({t['errors']} error, {t['warnings']} warning): "
+        f"{t['in_messages']} in {t['flagged']} messages, {t['envelope']} on batch or file "
+        f"envelopes; {t['clean']} messages clean",
         f"ACKs: {t['AA']} AA, {t['AE']} AE, {t['AR']} AR",
         "message types: " + ", ".join(f"{k} {v}" for k, v in sorted(an.type_counts.items())),
         "",
